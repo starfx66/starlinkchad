@@ -1,0 +1,235 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Starlink Tchad - Revendeur de Forfaits Data{% endblock %}</title>
+    <link rel="icon" type="image/png" href="https://www.starlink.com/favicon.ico">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#0055A4">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Starlink Tchad">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --moov-blue: #0055A4;
+            --moov-orange: #F37021;
+        }
+        .starlink-black {
+            background-color: #000000;
+        }
+        .moov-blue-bg {
+            background-color: var(--moov-blue);
+        }
+        .moov-orange-bg {
+            background-color: var(--moov-orange);
+        }
+        .moov-gradient {
+            background: linear-gradient(135deg, var(--moov-blue) 0%, #003366 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .package-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .package-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .package-card.selected {
+            border: 2px solid var(--moov-orange);
+            background-color: #f8fafc;
+        }
+        #pwa-prompt {
+            animation: slideDown 0.3s ease-out;
+        }
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .pwa-prompt-hidden {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- PWA Install Prompt -->
+    <div id="pwa-prompt" class="hidden fixed top-0 left-0 right-0 z-50 bg-black text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                <img id="pwa-icon" src="{% static 'pwa/icon-192x192.png' %}" alt="Starlink" class="h-10 w-10 rounded bg-white p-0.5 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm">Installer l'application Starlink</h3>
+                    <p class="text-gray-300 text-xs">Accès rapide aux forfaits</p>
+                </div>
+            </div>
+            <div class="flex gap-2 flex-shrink-0">
+                <button id="pwa-install-btn" class="bg-white text-black font-bold px-4 py-1 rounded text-xs hover:bg-gray-100 transition">
+                    Installer
+                </button>
+                <button id="pwa-dismiss-btn" class="text-gray-300 hover:text-white font-bold px-3 py-1 rounded text-xs hover:bg-gray-800 transition">
+                    X
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- Header -->
+    <header class="bg-black text-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="{% url 'landing_page' %}" class="flex items-center gap-2">
+                <span class="font-bold text-2xl tracking-widest">STARLINK</span>
+                <span class="text-sm border-l pl-2 ml-2 border-gray-600 hidden sm:inline">Revendeur Tchad</span>
+            </a>
+            <nav class="flex gap-6">
+                <a href="{% url 'network_dashboard' %}" class="text-gray-300 hover:text-white flex items-center gap-2">
+                    <i class="uil uil-wifi"></i> <span class="hidden sm:inline">Statut</span>
+                </a>
+                <a href="{% url 'landing_page' %}" class="text-gray-300 hover:text-white flex items-center gap-2">
+                    <i class="uil uil-home"></i> <span class="hidden sm:inline">Forfaits</span>
+                </a>
+                {% if user.is_authenticated %}
+                <div class="flex items-center gap-4 border-l border-gray-700 pl-4 ml-2">
+                    <span class="text-xs text-gray-400 hidden md:inline">Salut, {{ user.first_name|default:user.phone_number }}</span>
+                    <a href="{% url 'logout' %}" class="text-gray-300 hover:text-white flex items-center gap-2 text-sm font-medium">
+                        <i class="uil uil-sign-out-alt"></i> <span>Déconnexion</span>
+                    </a>
+                </div>
+                {% else %}
+                <a href="{% url 'login' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-sm font-bold transition">
+                    Connexion
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 py-4">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg mb-4 {% if message.tags == 'error' %}bg-red-100 text-red-700{% elif message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black text-gray-400 py-12 mt-12">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <h3 class="text-white font-bold mb-4">STARLINK TCHAD</h3>
+                    <p class="text-sm">Revendeur agréé de forfaits Starlink au Tchad. Paiements rapides, fiables et sécurisés via MOOV MONEY.</p>
+                </div>
+                <div>
+                    <h3 class="text-white font-bold mb-4">SUPPORT</h3>
+                    <p class="text-sm">Email: support@starlinktchad.reseller</p>
+                    <p class="text-sm">Disponible 24/7 pour le support technique.</p>
+                </div>
+                <div>
+                    <h3 class="text-white font-bold mb-4">PAIEMENT</h3>
+                    <p class="text-sm">Payez en toute sécurité avec MOOV MONEY. Assurez-vous d'avoir un solde suffisant pour le forfait sélectionné.</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-center">
+                <p>&copy; 2026 Starlink Direct-to-Cell. Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+    <script>
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+                console.log('Service Worker registered:', registration);
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt = null;
+        const pwaPrompt = document.getElementById('pwa-prompt');
+        const pwaInstallBtn = document.getElementById('pwa-install-btn');
+        const pwaDismissBtn = document.getElementById('pwa-dismiss-btn');
+
+        // Check if PWA is already installed
+        window.addEventListener('load', () => {
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                if (pwaPrompt) pwaPrompt.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (pwaPrompt) {
+                pwaPrompt.classList.remove('hidden');
+            }
+            setTimeout(() => {
+                if (pwaPrompt && !pwaPrompt.classList.contains('pwa-prompt-hidden')) {
+                    dismissPWAPrompt();
+                }
+            }, 15000);
+        });
+
+        if (pwaInstallBtn) {
+            pwaInstallBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    dismissPWAPrompt();
+                }
+            });
+        }
+
+        if (pwaDismissBtn) {
+            pwaDismissBtn.addEventListener('click', () => {
+                dismissPWAPrompt();
+            });
+        }
+
+        function dismissPWAPrompt() {
+            if (pwaPrompt) {
+                pwaPrompt.classList.add('pwa-prompt-hidden');
+                setTimeout(() => {
+                    pwaPrompt.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        window.addEventListener('appinstalled', () => {
+            deferredPrompt = null;
+            dismissPWAPrompt();
+        });
+    </script>
+</html>
